@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Auto Link Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <meta name="cp-page" content="admin">
+    <link rel="stylesheet" href="theme.css">
+    <script src="theme.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; }
+    </style>
+    <script src="pengaturan.js"></script>
+    <script src="adminAuth.js"></script>
+    <script src="tour.js"></script>
+<style>
+        .live-toast { animation: liveIn .25s ease-out; transition: opacity .25s, transform .25s; }
+        .live-toast-out { opacity: 0; transform: translateX(12px); }
+        @keyframes liveIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+        .live-flash { animation: liveFlash 1.6s ease-out; }
+        @keyframes liveFlash { 0% { box-shadow: inset 0 0 0 2px rgba(37,99,235,.55), 0 0 0 0 rgba(37,99,235,.25); } 100% { box-shadow: inset 0 0 0 2px rgba(37,99,235,0), 0 0 0 0 rgba(37,99,235,0); } }
+        .live-dot { animation: livePulse 1.4s infinite; }
+        @keyframes livePulse { 50% { opacity: .35; } }
+
+        /* Tombol aksi di kartu link klien (warna mengikuti tema lewat variabel theme.css) */
+        .lk-btn { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; height:2.25rem; padding:0 .75rem; border-radius:.6rem; font-size:12px; font-weight:700; white-space:nowrap; transition:filter .15s, box-shadow .15s, transform .1s; }
+        .lk-btn:hover { filter:brightness(.92); }
+        .lk-btn:active, .lk-tool:active { transform:translateY(1px); }
+        .lk-btn span { overflow:hidden; text-overflow:ellipsis; }
+        .lk-dark { background:var(--btn,#0f172a); color:#fff; box-shadow:0 1px 2px rgba(15,23,42,.15); }
+        .lk-pri { background:var(--acc,#2563eb); color:var(--acct,#fff); box-shadow:0 1px 2px rgba(15,23,42,.18); }
+        .lk-tools { border:1px solid var(--border,#e2e8f0); border-radius:.6rem; overflow:hidden; background:var(--surface,#fff); }
+        .lk-tool { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; height:2.1rem; font-size:11.5px; font-weight:600; color:var(--text2,#475569); transition:background-color .15s, color .15s; }
+        .lk-tool + .lk-tool { border-left:1px solid var(--border,#e2e8f0); }
+        .lk-tool i { font-size:12px; opacity:.75; }
+        .lk-tool:hover { background:var(--hover,#f1f5f9); color:var(--text,#0f172a); }
+        .lk-tool:hover i { opacity:1; color:var(--accfg,#2563eb); }
+        .lk-tool.lk-open, .lk-tool.lk-open i { color:var(--accfg,#2563eb); opacity:1; }
+        .lk-tool.lk-del, .lk-tool.lk-del i { color:#e11d48; }
+        .lk-tool.lk-del:hover { background:rgba(244,63,94,.1); }
+        html.dark .lk-tool.lk-del, html.dark .lk-tool.lk-del i { color:#fb7185; }
+        .lk-btn:focus-visible, .lk-tool:focus-visible { outline:2px solid var(--acc,#2563eb); outline-offset:-2px; }
+        @media (max-width: 400px) { .lk-tool i { display:none; } .lk-btn { font-size:11.5px; padding:0 .5rem; } }
+        .lk-tool.lk-wa i { color:#16a34a; opacity:1; }
+        /* Progres pengerjaan di kartu */
+        .pg-row { border-radius:.6rem; background:var(--surface2,#f8fafc); border:1px solid var(--border,#e2e8f0); padding:3px; gap:3px; }
+        .pg { display:inline-flex; align-items:center; justify-content:center; gap:.35rem; height:1.85rem; border-radius:.45rem; font-size:11px; font-weight:600; color:var(--muted,#64748b); transition:background-color .15s, color .15s; }
+        .pg i { font-size:10.5px; opacity:.7; }
+        .pg-row { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+        .pg span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+        .pg-cap { font-size:11px; line-height:1.35; color:var(--muted,#64748b); margin-top:.35rem; display:flex; gap:.4rem; align-items:flex-start; }
+        .pg-cap i { margin-top:.15rem; opacity:.8; }
+        @media (max-width: 560px) {
+            .pg { flex-direction:column; gap:.15rem; height:auto; min-height:2.9rem; padding:.35rem .15rem; font-size:10.5px; line-height:1.1; }
+            .pg i { display:inline-block; font-size:12px; }
+        }
+        .pg:hover { background:var(--hover,#e2e8f0); color:var(--text,#0f172a); }
+        .pg.done { color:var(--accfg,#2563eb); }
+        .pg.done i { opacity:1; }
+        .pg.now { background:var(--acc,#2563eb); color:var(--acct,#fff); box-shadow:0 1px 2px rgba(15,23,42,.15); }
+        .pg.now i { opacity:1; }
+        /* Kartu opsi (Proteksi Hak Cipta & akses klien) */
+        .opt-card { background:var(--surface2,#f8fafc); border:1px solid var(--border,#e2e8f0); border-radius:1rem; padding:1rem; }
+        .opt-head { display:flex; align-items:center; gap:.6rem; }
+        .opt-head .opt-ic { background:var(--acc,#2563eb); color:var(--acct,#fff); }
+        .opt-title { font-size:.85rem; font-weight:800; color:var(--text,#0f172a); line-height:1.2; }
+        .opt-sub { font-size:11px; color:var(--muted,#64748b); margin-top:.1rem; }
+        .opt-group { margin:.9rem 0 .4rem; font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--muted,#64748b); }
+        .opt { display:flex; align-items:center; gap:.75rem; padding:.7rem .8rem; border:1px solid var(--border,#e2e8f0); background:var(--surface,#fff); border-radius:.8rem; cursor:pointer; transition:border-color .15s, background-color .15s; }
+        .opt + .opt, .opt + .opt-extra, .opt-extra + .opt { margin-top:.5rem; }
+        .opt:hover { border-color:var(--acc,#2563eb); }
+        .opt-ic { width:2rem; height:2rem; flex-shrink:0; border-radius:.6rem; background:var(--hover,#e2e8f0); color:var(--text2,#475569); display:inline-flex; align-items:center; justify-content:center; font-size:.8rem; }
+        .opt-tx { flex:1 1 auto; min-width:0; display:block; font-size:.8rem; font-weight:700; color:var(--text,#0f172a); line-height:1.25; }
+        .opt-tx small { display:block; margin-top:.15rem; font-size:11px; font-weight:400; line-height:1.35; color:var(--muted,#64748b); }
+        .opt-sw { -webkit-appearance:none; appearance:none; flex-shrink:0; position:relative; width:2.4rem; height:1.4rem; border-radius:999px; background:#cbd5e1; cursor:pointer; transition:background-color .15s; margin:0; border:0; }
+        .opt-sw::after { content:''; position:absolute; top:.2rem; left:.2rem; width:1rem; height:1rem; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(15,23,42,.3); transition:transform .15s; }
+        .opt-sw:checked { background:var(--acc,#2563eb); }
+        .opt-sw:checked::after { transform:translateX(1rem); }
+        .opt-sw:focus-visible { outline:2px solid var(--acc,#2563eb); outline-offset:2px; }
+        .opt-extra { display:flex; align-items:center; gap:.5rem; flex-wrap:wrap; padding:.1rem .2rem 0 3.35rem; }
+        .opt-extra.hidden { display:none; }
+        @media (max-width: 420px) { .opt { padding:.65rem .6rem; gap:.6rem; } .opt-extra { padding-left:.2rem; } }
+        /* Filter chip */
+        .flt { flex-shrink:0; display:inline-flex; align-items:center; gap:.35rem; height:1.75rem; padding:0 .65rem; border-radius:999px; border:1px solid var(--border,#e2e8f0); background:var(--surface,#fff); font-size:11px; font-weight:600; color:var(--text2,#475569); white-space:nowrap; transition:all .15s; }
+        .flt span { font-size:10px; font-weight:700; min-width:1.1rem; padding:0 .3rem; border-radius:999px; background:var(--hover,#e2e8f0); color:var(--text2,#475569); text-align:center; }
+        .flt:hover { border-color:var(--acc,#2563eb); color:var(--text,#0f172a); }
+        .flt.on { background:var(--btn,#0f172a); border-color:var(--btn,#0f172a); color:#fff; }
+        .flt.on span { background:rgba(255,255,255,.2); color:#fff; }
+    </style>
+</head>
+<body class="text-slate-800 flex flex-col items-center justify-center min-h-screen p-4 py-10 gap-6">
+
+    <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+    <!-- BOX UTAMA: GENERATOR LINK -->
+    <div class="bg-white w-full rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+        <div class="app-head px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <div class="hdr-icon w-10 h-10 rounded-xl flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-link"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-white text-lg">Secure Link Generator</h1>
+                    <p class="text-slate-400 text-xs font-medium uppercase tracking-wider">With Quota Hashing & Protection</p>
+                </div>
+            </div>
+            <div class="shrink-0 flex gap-2">
+                <a id="lnkStudio" href="pengaturanStudio.html" class="hbtn hbtn-pri"><i class="fa-solid fa-sliders mr-1"></i> Pengaturan</a>
+                <button id="btnTour" onclick="startTour(true)" class="hbtn" title="Ulangi tur panduan"><i class="fa-solid fa-circle-question mr-1"></i> Tur</button>
+                <button id="btnLogout" onclick="Admin.logout()" class="hbtn"><i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar</button>
+            </div>
+        </div>
+
+        <div class="p-6 md:p-8 space-y-5">
+            <div class="hidden"><input type="text" id="baseUrl"></div>
+
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Klien (Opsional)</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fa-solid fa-user-tag text-slate-400"></i>
+                            </div>
+                            <input type="text" id="clientName" placeholder="Cth: Stefany and Jansen" class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:border-blue-600 outline-none transition text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">No. WA Klien (Opsional)</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fa-brands fa-whatsapp text-slate-400"></i>
+                            </div>
+                            <input type="number" id="clientPhone" placeholder="Cth: 08123456..." class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:border-blue-600 outline-none transition text-sm">
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Link Google Drive Asli <span class="text-red-500">*</span></label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa-brands fa-google-drive text-slate-400"></i>
+                        </div>
+                        <input type="text" id="driveLink" placeholder="Paste link folder di sini..." class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:border-blue-600 outline-none transition text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Batas Kuota Foto (Opsional)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-shield-halved text-slate-400"></i>
+                        </div>
+                        <input type="number" id="kuota" placeholder="Contoh: 100 (Kosongkan jika bebas)" class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:border-blue-600 outline-none transition text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Batas Waktu Klien Memilih Foto (Opsional)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fa-solid fa-hourglass-half text-slate-400"></i>
+                        </div>
+                        <input type="datetime-local" id="deadline" oninput="updateDeadlineHint()" class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:border-blue-600 outline-none transition text-sm">
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        <button type="button" onclick="setDeadlineDays(3)" class="px-3 py-1.5 text-[11px] font-bold bg-white border border-slate-300 rounded-lg hover:border-blue-600 hover:text-blue-600 transition">3 hari</button>
+                        <button type="button" onclick="setDeadlineDays(7)" class="px-3 py-1.5 text-[11px] font-bold bg-white border border-slate-300 rounded-lg hover:border-blue-600 hover:text-blue-600 transition">7 hari</button>
+                        <button type="button" onclick="setDeadlineDays(14)" class="px-3 py-1.5 text-[11px] font-bold bg-white border border-slate-300 rounded-lg hover:border-blue-600 hover:text-blue-600 transition">14 hari</button>
+                        <button type="button" onclick="setDeadlineDays(30)" class="px-3 py-1.5 text-[11px] font-bold bg-white border border-slate-300 rounded-lg hover:border-blue-600 hover:text-blue-600 transition">30 hari</button>
+                        <button type="button" onclick="setDeadlineDays(0)" class="px-3 py-1.5 text-[11px] font-bold text-slate-400 hover:text-red-500 transition"><i class="fa-solid fa-xmark"></i> Tanpa batas</button>
+                    </div>
+                    <p id="deadlineHint" class="text-[11px] text-slate-500 mt-2 leading-relaxed">Setelah melewati batas ini, klien tidak bisa memilih lagi dan sisa foto akan dipilihkan oleh vendor. Kosongkan jika tanpa batas.</p>
+                </div>
+            </div>
+
+            <div class="opt-card">
+                <div class="opt-head">
+                    <span class="opt-ic"><i class="fa-solid fa-shield-halved"></i></span>
+                    <div><p class="opt-title">Proteksi Hak Cipta</p><p class="opt-sub">Atur apa yang boleh dilakukan klien terhadap foto Anda.</p></div>
+                </div>
+
+                <p class="opt-group">Perlindungan foto</p>
+                <label class="opt">
+                    <span class="opt-ic"><i class="fa-solid fa-camera-retro"></i></span>
+                    <span class="opt-tx">Anti-Save &amp; Blackout<small>Blokir tahan layar, dan layar menjadi hitam saat Snipping Tool dibuka.</small></span>
+                    <input type="checkbox" id="protCheck" checked class="opt-sw">
+                </label>
+                <label class="opt">
+                    <span class="opt-ic"><i class="fa-solid fa-droplet"></i></span>
+                    <span class="opt-tx">Watermark nama vendor<small>Tampil berulang di atas foto saat klien melihat galeri.</small></span>
+                    <input type="checkbox" id="wmCheck" checked class="opt-sw">
+                </label>
+
+                <p class="opt-group">Akses klien</p>
+                <label class="opt">
+                    <span class="opt-ic"><i class="fa-solid fa-download"></i></span>
+                    <span class="opt-tx">Izinkan klien mengunduh foto<small>Tombol unduh muncul di portal (resolusi asli). Kalau mati, klien hanya melihat &amp; memilih. Bisa diubah lewat tombol Edit.</small></span>
+                    <input type="checkbox" id="dlCheck" class="opt-sw">
+                </label>
+                <label class="opt">
+                    <span class="opt-ic"><i class="fa-solid fa-key"></i></span>
+                    <span class="opt-tx">PIN untuk membuka galeri (opsional)<small>Klien harus memasukkan PIN dulu. Kirim PIN terpisah atau ikut di pesan. Bisa diubah atau dihapus lewat tombol Edit.</small></span>
+                    <input type="checkbox" id="pinCheck" onchange="togglePinField('pinCheck','pinBox','pinValue')" class="opt-sw">
+                </label>
+                <div id="pinBox" class="hidden opt-extra">
+                    <span class="text-[11px] font-bold text-slate-500">PIN</span>
+                    <input id="pinValue" type="text" inputmode="numeric" maxlength="8" placeholder="4–8 angka" class="w-32 text-center font-mono font-bold tracking-widest bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-blue-600">
+                    <button type="button" onclick="randomPin('pinValue')" class="px-3 py-1.5 text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-200 transition"><i class="fa-solid fa-dice mr-1"></i>Acak</button>
+                </div>
+            </div>
+
+            <div id="tplBlock">
+                <label class="block text-sm font-bold text-slate-700 mb-1">Format Pesan WhatsApp (Auto-Save)</label>
+                <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">
+                    Gunakan kode <span class="font-mono bg-blue-100 text-blue-700 px-1 rounded">[NAMA]</span> untuk menyisipkan nama, <span class="font-mono bg-blue-100 text-blue-700 px-1 rounded">[LINK]</span> untuk tautan galeri, dan <span class="font-mono bg-blue-100 text-blue-700 px-1 rounded">[BATAS]</span> untuk batas waktu memilih (baris ini otomatis hilang jika tanpa batas). Bebas diedit!
+                </p>
+                <textarea id="waTemplate" oninput="saveTemplate()" rows="8" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl p-3 text-sm text-slate-700 focus:border-blue-600 outline-none transition resize-none shadow-inner"></textarea>
+                <div class="flex justify-end mt-1">
+                    <button onclick="resetTemplate()" class="text-[10px] font-bold text-slate-400 hover:text-blue-600 transition uppercase tracking-wider"><i class="fa-solid fa-rotate-left"></i> Reset ke Standar</button>
+                </div>
+            </div>
+
+            <div id="tplNotice" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-600 leading-relaxed flex items-start gap-2">
+                <i class="fa-solid fa-sliders text-slate-400 mt-0.5"></i>
+                <span>Format pesan WhatsApp, nama studio, dan nomor admin diatur sekali di <a href="pengaturanStudio.html" class="font-bold text-blue-600 hover:underline">Pengaturan Studio</a> (tersimpan di server).</span>
+            </div>
+
+            <button id="btnGenerate" onclick="generateLink()" class="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl transition flex items-center justify-center gap-2 shadow-lg">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Buat Link Terenkripsi
+            </button>
+
+            <div id="resultBox" class="hidden mt-2 bg-green-50 border border-green-200 rounded-xl p-4 transition-all">
+                <span class="text-xs font-bold text-green-700 uppercase tracking-wider mb-2 block">Link Siap Dikirim!</span>
+                <textarea id="finalUrl" readonly class="w-full bg-white border border-green-200 rounded-lg p-3 text-sm text-slate-700 outline-none resize-none h-24 font-mono font-medium shadow-inner"></textarea>
+                <div class="mt-3 flex flex-col sm:flex-row sm:items-center gap-2 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                    <p class="flex-1 text-xs text-amber-800 leading-relaxed"><i class="fa-solid fa-circle-info mr-1"></i><b>Tes dulu sebelum dikirim ke klien.</b> Buka link, coba PIN, tampilan di HP, dan pilih foto. Mode tes tidak menyimpan pilihan dan tidak menandai link sebagai dibuka klien.</p>
+                    <button id="btnTestLink" type="button" onclick="testResultLink()" class="shrink-0 px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white rounded-lg shadow-sm transition"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>Buka & Tes Link</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3">
+                    <button onclick="copyToClipboard()" class="w-full py-3 bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold rounded-xl transition flex justify-center items-center gap-2 shadow-md">
+                        <i class="fa-solid fa-copy"></i> Salin Teks
+                    </button>
+                    <button id="btnSendWA" onclick="sendToClientWA()" class="w-full py-3 bg-green-600 hover:bg-green-700 text-white text-sm font-bold rounded-xl transition flex justify-center items-center gap-2 shadow-md">
+                        <i class="fa-brands fa-whatsapp text-lg"></i> Kirim ke Klien
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DAFTAR LINK KLIEN (mode server) -->
+    <div id="listBox" class="hidden bg-white w-full rounded-2xl shadow-xl border border-slate-200 overflow-hidden lg:sticky lg:top-6">
+        <div class="sec-head px-6 py-4 flex items-center justify-between border-b border-slate-200">
+            <div>
+                <h2 class="font-bold text-slate-800">Link Klien & Pilihan</h2>
+                <p class="text-[11px] text-slate-500">Pantau pilihan & progres klien, ingatkan, edit, tutup, atau hapus link.</p>
+            </div>
+            <button onclick="loadLinkList()" id="btnLoadList" class="shrink-0 whitespace-nowrap px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-lg transition flex items-center gap-2">
+                <i class="fa-solid fa-rotate-right"></i> Muat Daftar
+            </button>
+        </div>
+        <!-- Statistik -->
+        <div id="statsBox" class="hidden px-4 pt-4">
+            <div class="stat-wrap rounded-xl border border-slate-200 bg-slate-50 p-3 flex items-center gap-3">
+                <div class="w-10 h-10 shrink-0 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center"><i class="fa-solid fa-stopwatch"></i></div>
+                <div class="min-w-0 flex-1">
+                    <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Rata-rata waktu klien memilih</p>
+                    <p id="statAvg" class="text-lg font-bold text-slate-800 leading-tight">-</p>
+                </div>
+                <div class="text-right text-[11px] text-slate-500 leading-relaxed shrink-0">
+                    <p>Tercepat <b id="statMin" class="text-slate-700">-</b></p>
+                    <p>Terlama <b id="statMax" class="text-slate-700">-</b></p>
+                </div>
+            </div>
+            <p id="statNote" class="text-[10px] text-slate-400 mt-1 px-1"></p>
+        </div>
+        <!-- Cari & filter -->
+        <div id="filterBox" class="hidden px-4 pt-3 pb-3 border-b border-slate-200 space-y-2">
+            <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><i class="fa-solid fa-magnifying-glass text-slate-400 text-xs"></i></div>
+                <input type="search" id="listSearch" oninput="onListFilter()" placeholder="Cari nama klien atau kode..." class="w-full pl-8 pr-3 py-2 bg-white border border-slate-300 rounded-lg focus:border-blue-600 outline-none transition text-sm">
+            </div>
+            <div id="filterChips" class="flt-row flex flex-wrap gap-1.5"></div>
+        </div>
+        <div id="linkList" class="divide-y divide-slate-100 max-h-[30rem] lg:max-h-[calc(100vh-21rem)] overflow-y-auto">
+            <p class="p-6 text-sm text-slate-400 text-center">Klik "Muat Daftar" untuk menampilkan link yang pernah dibuat.</p>
+        </div>
+    </div>
+
+    </div><!-- /grid 2 kolom -->
+
+
+    <!-- Modal: Edit link (kuota & batas waktu) -->
+    <div id="editModal" class="cp-modal hidden fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+        <div class="absolute inset-0 bg-slate-900/60" onclick="closeEditModal()"></div>
+        <div class="relative bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="sec-head px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 id="editTitle" class="font-bold text-slate-800"><i class="fa-solid fa-pen-to-square mr-1.5 text-blue-600"></i>Edit Link Klien</h3>
+                    <p id="editSub" class="text-[11px] text-slate-500 truncate"></p>
+                </div>
+                <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label for="editKuota" class="block text-xs font-bold text-slate-700 mb-1.5">Kuota Foto</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><i class="fa-solid fa-shield-halved text-slate-400"></i></div>
+                        <input type="number" min="1" id="editKuota" oninput="updateEditHints()" placeholder="Kosongkan jika bebas" class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:border-blue-600 outline-none transition text-sm">
+                    </div>
+                    <p id="editKuotaHint" class="text-[11px] text-slate-500 mt-1"></p>
+                </div>
+                <div>
+                    <label for="editDeadline" class="block text-xs font-bold text-slate-700 mb-1.5">Batas Waktu Memilih</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><i class="fa-solid fa-hourglass-half text-slate-400"></i></div>
+                        <input type="datetime-local" id="editDeadline" oninput="updateEditHints()" class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:border-blue-600 outline-none transition text-sm">
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        <button type="button" onclick="setEditDays(1)" class="px-3 py-1.5 text-[11px] font-bold bg-white border border-slate-300 rounded-lg hover:border-blue-600 hover:text-blue-600 transition">+1 hari</button>
+                        <button type="button" onclick="setEditDays(3)" class="px-3 py-1.5 text-[11px] font-bold bg-white border border-slate-300 rounded-lg hover:border-blue-600 hover:text-blue-600 transition">+3 hari</button>
+                        <button type="button" onclick="setEditDays(7)" class="px-3 py-1.5 text-[11px] font-bold bg-white border border-slate-300 rounded-lg hover:border-blue-600 hover:text-blue-600 transition">+7 hari</button>
+                        <button type="button" onclick="setEditDays(0)" class="px-3 py-1.5 text-[11px] font-bold text-slate-400 hover:text-red-500 transition"><i class="fa-solid fa-xmark"></i> Tanpa batas</button>
+                    </div>
+                    <p id="editDeadlineHint" class="text-[11px] text-slate-500 mt-1"></p>
+                </div>
+                <label class="flex items-start gap-3 cursor-pointer p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                    <input type="checkbox" id="editDl" class="w-4 h-4 mt-0.5 text-blue-600 bg-white border-slate-300 rounded focus:ring-blue-500">
+                    <span class="text-sm font-bold text-slate-700"><i class="fa-solid fa-download mr-1 text-slate-400"></i>Izinkan klien mengunduh foto
+                        <span class="block text-[11px] font-normal text-slate-500">Berlaku langsung: klien cukup memuat ulang halaman galerinya.</span></span>
+                </label>
+                <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input type="checkbox" id="editPinCheck" onchange="togglePinField('editPinCheck','editPinBox','editPinValue')" class="w-4 h-4 mt-0.5 text-blue-600 bg-white border-slate-300 rounded focus:ring-blue-500">
+                        <span class="text-sm font-bold text-slate-700"><i class="fa-solid fa-lock mr-1 text-slate-400"></i>PIN untuk membuka galeri
+                            <span class="block text-[11px] font-normal text-slate-500">Hilangkan centang untuk menghapus PIN. Jika PIN diubah, klien perlu memasukkan PIN yang baru.</span></span>
+                    </label>
+                    <div id="editPinBox" class="hidden mt-2 flex items-center gap-2 pl-7">
+                        <input id="editPinValue" type="text" inputmode="numeric" maxlength="8" placeholder="4–8 angka" class="w-32 text-center font-mono font-bold tracking-widest bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-blue-600">
+                        <button type="button" onclick="randomPin('editPinValue')" class="px-3 py-1.5 text-xs font-bold bg-white text-slate-700 border border-slate-300 rounded-lg hover:bg-slate-100 transition"><i class="fa-solid fa-dice mr-1"></i>Acak</button>
+                    </div>
+                </div>
+            </div>
+            <div class="px-5 py-4 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" onclick="closeEditModal()" class="px-4 py-2 text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 rounded-lg hover:bg-slate-200 transition">Batal</button>
+                <button type="button" id="editSaveBtn" onclick="saveEditLink()" class="px-4 py-2 text-xs font-bold bg-blue-600 text-white rounded-lg hover:bg-blue-700 shadow-sm transition"><i class="fa-solid fa-floppy-disk mr-1"></i>Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Ingatkan klien via WhatsApp -->
+    <div id="remindModal" class="cp-modal hidden fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="remindTitle">
+        <div class="absolute inset-0 bg-slate-900/60" onclick="closeRemind()"></div>
+        <div class="relative bg-white w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="sec-head px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h3 id="remindTitle" class="font-bold text-slate-800"><i class="fa-brands fa-whatsapp mr-1.5 text-green-600"></i>Ingatkan Klien</h3>
+                    <p id="remindSub" class="text-[11px] text-slate-500 truncate"></p>
+                </div>
+                <button type="button" onclick="closeRemind()" class="text-slate-400 hover:text-slate-700 text-lg leading-none" aria-label="Tutup"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div>
+                    <label for="remindPhone" class="block text-xs font-bold text-slate-700 mb-1.5">No. WhatsApp Klien</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><i class="fa-solid fa-phone text-slate-400"></i></div>
+                        <input type="tel" id="remindPhone" placeholder="Kosongkan untuk memilih kontak di WhatsApp" class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:border-blue-600 outline-none transition text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label for="remindText" class="block text-xs font-bold text-slate-700 mb-1.5">Pesan (bisa diubah)</label>
+                    <textarea id="remindText" rows="10" class="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-sm text-slate-700 focus:border-blue-600 outline-none transition resize-none"></textarea>
+                </div>
+            </div>
+            <div class="px-5 py-4 border-t border-slate-200 flex justify-end gap-2">
+                <button type="button" onclick="closeRemind()" class="px-4 py-2 text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 rounded-lg hover:bg-slate-200 transition">Batal</button>
+                <button type="button" onclick="sendRemind()" class="px-4 py-2 text-xs font-bold bg-green-600 text-white rounded-lg hover:bg-green-700 shadow-sm transition"><i class="fa-brands fa-whatsapp mr-1"></i>Buka WhatsApp</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Konfirmasi -->
+    <div id="confirmModal" class="cp-modal hidden fixed inset-0 z-[70] flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+        <div class="absolute inset-0 bg-slate-900/60" data-cancel></div>
+        <div class="relative bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 p-6 text-center">
+            <div id="confirmIcon" class="w-12 h-12 mx-auto rounded-full flex items-center justify-center text-xl mb-3"></div>
+            <h3 id="confirmTitle" class="font-bold text-slate-800 text-base"></h3>
+            <div id="confirmText" class="text-sm text-slate-600 mt-2 leading-relaxed"></div>
+            <div id="confirmInputBox" class="hidden mt-4 text-left">
+                <label for="confirmInput" id="confirmInputLabel" class="block text-xs font-bold text-slate-700 mb-1.5"></label>
+                <input type="url" id="confirmInput" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg focus:border-blue-600 outline-none transition text-sm">
+                <p id="confirmInputHint" class="text-[11px] text-slate-500 mt-1"></p>
+            </div>
+            <div class="mt-5 flex gap-2">
+                <button type="button" data-cancel class="flex-1 px-4 py-2.5 text-xs font-bold bg-slate-100 text-slate-800 border border-slate-300 rounded-lg hover:bg-slate-200 transition">Batal</button>
+                <button type="button" id="confirmOk" class="flex-1 px-4 py-2.5 text-xs font-bold text-white rounded-lg shadow-sm transition"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert Notifikasi -->
+    <div id="customAlert" class="fixed top-4 bg-slate-900 text-white px-6 py-4 rounded-xl shadow-2xl z-50 flex items-center gap-3 transition-all duration-300 transform -translate-y-32 opacity-0">
+        <i id="alertIcon" class="fa-solid fa-circle-check text-green-400"></i>
+        <span id="alertText" class="text-sm font-bold">Teks tersalin!</span>
+    </div>
+
+    <script>
+        const DEFAULT_TEMPLATE = "Halo [NAMA],\n\nBerikut adalah link galeri foto eksklusif Anda untuk proses seleksi:\n[LINK]\n\nBatas waktu memilih foto: [BATAS]\nJika melewati batas waktu, sisa foto akan kami pilihkan.\n\nSilakan klik link di atas. Jika ada pertanyaan, balas pesan ini ya. Terima kasih!";
+
+        document.addEventListener("DOMContentLoaded", () => {
+            let currentUrl = window.location.href.split('?')[0].split('#')[0];
+            let portalUrl = currentUrl.includes("generatorLink.html") ? currentUrl.replace("generatorLink.html", "") : currentUrl.substring(0, currentUrl.lastIndexOf("/") + 1);
+            document.getElementById('baseUrl').value = portalUrl;
+
+            document.getElementById('listBox').classList.remove('hidden');
+            document.getElementById('tplBlock').classList.add('hidden');
+            document.getElementById('tplNotice').classList.remove('hidden');
+
+            const savedTemplate = localStorage.getItem('customWaTemplate');
+            document.getElementById('waTemplate').value = savedTemplate || DEFAULT_TEMPLATE;
+        });
+
+        // Dipanggil setiap kali admin berhasil masuk
+        const TOUR_WELCOME = 'cp_tour_welcome_v1', TOUR_GEN = 'cp_tour_generator_v1';
+        let settingsComplete = null;   // null = belum diketahui
+
+        function startTour(manual) {
+            if (manual) return runGenTour(true);
+            if (settingsComplete === null) return;
+            if (!settingsComplete) {
+                if (Tour.seen(TOUR_WELCOME)) return;
+                Tour.start({
+                    key: TOUR_WELCOME,
+                    labels: { done: 'Buka Pengaturan Studio', skip: 'Nanti saja' },
+                    steps: [{ title: 'Selamat datang! 👋', text: 'Sebelum membuat link untuk klien, lengkapi dulu <b>Pengaturan Studio</b>: nama studio, logo, nomor WhatsApp, dan Google Drive API Key. Cukup diisi satu kali. Kami pandu langkah demi langkah.' }],
+                    onEnd: (completed) => { if (completed) location.href = 'pengaturanStudio.html'; }
+                });
+                return;
+            }
+            runGenTour(false);
+        }
+
+        function runGenTour(manual) {
+            if (!manual && Tour.seen(TOUR_GEN)) return;
+            Tour.start({
+                key: TOUR_GEN,
+                steps: [
+                    { title: 'Membuat link untuk klien', text: 'Tiga langkah: isi data klien, tempel folder Google Drive, lalu buat link. Link yang dihasilkan singkat dan siap dikirim lewat WhatsApp.' },
+                    { el: '#clientName', title: 'Nama klien', text: 'Nama ini muncul di halaman klien dan di daftar foto pilihan. Opsional, tapi disarankan.' },
+                    { el: '#driveLink', title: 'Folder Google Drive', text: 'Tempel link folder foto klien. Pastikan folder sudah dibagikan sebagai <b>"Siapa saja yang memiliki link"</b>.' },
+                    { el: '#btnGenerate', title: 'Buat link', text: 'Tekan untuk membuat link. Anda juga bisa mengatur kuota foto, batas waktu, proteksi, dan watermark sebelumnya.' },
+                    { el: '#linkList', title: 'Link klien & pilihan', text: 'Di sini Anda memantau pilihan klien secara langsung: lihat statistik, cari & filter link, ubah <b>progres</b> (Memilih → Terkirim → Diedit → Selesai), <b>ingatkan</b> klien lewat WA, edit kuota & batas waktu, tutup, atau hapus link. Tombol <b>Pakai di RAW Sorter</b> mengirim daftar foto pilihan langsung ke Auto RAW Sorter.' },
+                    { el: '#btnTour', title: 'Butuh bantuan lagi?', text: 'Tekan <b>Tur</b> kapan saja untuk mengulang panduan ini.' }
+                ]
+            });
+        }
+
+
+        function saveTemplate() {
+            const currentText = document.getElementById('waTemplate').value;
+            localStorage.setItem('customWaTemplate', currentText);
+        }
+
+        function resetTemplate() {
+            document.getElementById('waTemplate').value = DEFAULT_TEMPLATE;
+            localStorage.removeItem('customWaTemplate');
+            showAlert('Format pesan dikembalikan ke standar.');
+        }
+
+        function showAlert(message, isError = false) {
+            const alertBox = document.getElementById('customAlert');
+            const alertIcon = document.getElementById('alertIcon');
+            document.getElementById('alertText').textContent = message;
+            alertIcon.className = isError ? "fa-solid fa-triangle-exclamation text-red-400" : "fa-solid fa-circle-check text-green-400";
+            alertBox.classList.remove('-translate-y-32', 'opacity-0');
+            setTimeout(() => alertBox.classList.add('-translate-y-32', 'opacity-0'), 3000);
+        }
+
+        function extractFolderId(url) {
+            const match = url.match(/folders\/([a-zA-Z0-9-_]+)/);
+            if (match && match[1]) return match[1];
+            const matchId = url.match(/id=([a-zA-Z0-9-_]+)/);
+            return matchId && matchId[1] ? matchId[1] : url; 
+        }
+
+        // ===== BATAS WAKTU PILIH FOTO =====
+        function pad2(n) { return String(n).padStart(2, '0'); }
+
+        function toLocalInputValue(d) {
+            return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+        }
+
+        // Pilihan cepat: N hari dari sekarang, jam 23:59 waktu setempat. 0 = tanpa batas
+        function setDeadlineDays(days) {
+            const input = document.getElementById('deadline');
+            if (!days) { input.value = ''; updateDeadlineHint(); return; }
+            const d = new Date();
+            d.setDate(d.getDate() + days);
+            d.setHours(23, 59, 0, 0);
+            input.value = toLocalInputValue(d);
+            updateDeadlineHint();
+        }
+
+        function formatDeadline(ms) {
+            return new Date(ms).toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':') + ' ' + tzLabel();
+        }
+
+        function tzLabel() {
+            const off = -new Date().getTimezoneOffset() / 60;
+            const map = { 7: 'WIB', 8: 'WITA', 9: 'WIT' };
+            return map[off] || ('UTC' + (off >= 0 ? '+' : '') + off);
+        }
+
+        function getDeadlineMs() {
+            const v = document.getElementById('deadline').value;
+            if (!v) return null;
+            const ms = new Date(v).getTime();   // nilai input dibaca sebagai waktu lokal vendor -> instan absolut
+            return isNaN(ms) ? null : ms;
+        }
+
+        function updateDeadlineHint() {
+            const hint = document.getElementById('deadlineHint');
+            const ms = getDeadlineMs();
+            if (ms === null) {
+                hint.className = 'text-[11px] text-slate-500 mt-2 leading-relaxed';
+                hint.textContent = 'Setelah melewati batas ini, klien tidak bisa memilih lagi dan sisa foto akan dipilihkan oleh vendor. Kosongkan jika tanpa batas.';
+            } else if (ms <= Date.now()) {
+                hint.className = 'text-[11px] text-red-600 font-semibold mt-2 leading-relaxed';
+                hint.textContent = 'Waktu ini sudah lewat. Link akan langsung terkunci untuk klien.';
+            } else {
+                hint.className = 'text-[11px] text-blue-700 font-semibold mt-2 leading-relaxed';
+                hint.textContent = 'Klien bisa memilih sampai ' + formatDeadline(ms) + '. Setelahnya sisa foto dipilihkan oleh vendor.';
+            }
+        }
+
+        // ===== SERVER =====
+        const escapeHtml = (v) => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const serverErrorText = (code, res) => Admin.errorText(code, res);
+
+        async function generateLink() {
+            const baseUrl = document.getElementById('baseUrl').value.trim();
+            const clientName = document.getElementById('clientName').value.trim();
+            const clientPhone = document.getElementById('clientPhone').value.trim();
+            const driveLink = document.getElementById('driveLink').value.trim();
+            const kuota = document.getElementById('kuota').value.trim();
+
+            if (!driveLink) return alert('Link Google Drive wajib diisi!');
+
+            const folderId = extractFolderId(driveLink);
+            if (!folderId) return showAlert('Link Google Drive tidak valid!', true);
+
+            const deadlineMs = getDeadlineMs();
+            if (deadlineMs !== null && deadlineMs <= Date.now() && !confirm('Batas waktu yang dipilih sudah lewat, klien tidak akan bisa memilih foto sama sekali. Tetap buat link?')) return;
+
+            let finalUrl = baseUrl.endsWith('/') ? baseUrl : baseUrl + '/';
+
+            const btn = document.getElementById('btnGenerate');
+            btn.disabled = true; btn.classList.add('opacity-60');
+            const wantPin = document.getElementById('pinCheck').checked;
+            const pinVal = wantPin ? document.getElementById('pinValue').value.trim() : '';
+            if (wantPin && !PIN_OK(pinVal)) { showAlert('PIN harus 4–8 angka.', true); return; }
+            try {
+                if (wantPin && !(await serverSupportsPin())) return showAlert(PIN_OLD_SERVER_MSG, true);
+                const res = await Admin.call({
+                    action: 'createLink', name: clientName, folderId, pin: pinVal,
+                    kuota: kuota && parseInt(kuota) > 0 ? parseInt(kuota) : null,
+                    deadline: deadlineMs, prot: document.getElementById('protCheck').checked,
+                    wm: document.getElementById('wmCheck').checked, dl: document.getElementById('dlCheck').checked, phone: clientPhone
+                });
+                if (!res.ok) { if (res.error !== 'unauthorized') showAlert(serverErrorText(res.error, res), true); return; }
+                finalUrl += '?c=' + res.code;
+                resultPin = pinVal; resultCode = res.code; testedCodes.delete(res.code);
+                if (document.getElementById('linkList').dataset.loaded) loadLinkList();
+            } catch (e) {
+                return showAlert('Server tidak dapat dihubungi. Periksa internet Anda.', true);
+            } finally {
+                btn.disabled = false; btn.classList.remove('opacity-60');
+            }
+
+            document.getElementById('resultBox').classList.remove('hidden');
+            document.getElementById('finalUrl').value = finalUrl;
+
+            const btnSendWA = document.getElementById('btnSendWA');
+            if (clientPhone !== "") {
+                btnSendWA.innerHTML = '<i class="fa-brands fa-whatsapp text-lg"></i> Kirim ke Klien';
+            } else {
+                btnSendWA.innerHTML = '<i class="fa-brands fa-whatsapp text-lg"></i> Buka WhatsApp';
+            }
+        }
+
+        // ===== FORMAT PESAN dari Pengaturan Studio (mode server) =====
+        async function loadServerSettings(silent) {
+            try {
+                const res = await Admin.call({ action: 'getSettings' });
+                if (!res.ok) return;
+                const st = res.settings || {};
+                settingsComplete = !!(st.namaVendor && st.googleApiKey);
+                studioName = st.namaVendor || '';
+                if (window.Theme) Theme.apply(st.tema || '', true);
+                if (st.waTemplate) { document.getElementById('waTemplate').value = st.waTemplate; saveTemplate(); }
+            } catch (e) { /* pakai template tersimpan di browser */ }
+        }
+
+        // ===== DAFTAR LINK (mode server) =====
+        function fmtDate(ms) {
+            if (!ms) return '-';
+            return new Date(ms).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':');
+        }
+
+        let currentLinks = [];
+        const LIST_CACHE = 'cp_list_cache';
+        async function loadLinkList(silent) {
+            const box = document.getElementById('linkList');
+            const icon = document.querySelector('#btnLoadList i');
+            icon.classList.add('fa-spin');
+            try {
+                const res = await Admin.call({ action: 'list' });
+                if (!res.ok) { if (res.error !== 'unauthorized' && !silent) showAlert(serverErrorText(res.error, res), true); return; }
+                currentLinks = res.links;
+                box.dataset.loaded = '1';
+                renderLinkList(res.now);
+                try { localStorage.setItem(LIST_CACHE, JSON.stringify({ links: res.links })); } catch (e) {}
+                liveBaseline();
+            } catch (e) {
+                showAlert('Server tidak dapat dihubungi.', true);
+            } finally { icon.classList.remove('fa-spin'); }
+        }
+
+
+        // ===== PEMANTAUAN REALTIME =====
+        // Server tidak bisa "mendorong" data (Apps Script), jadi halaman ini bertanya ke endpoint 'activity'
+        // yang sangat ringan: tiap 4 detik saat ada klien aktif, 8 detik saat sepi, berhenti saat tab disembunyikan.
+        const live = { prev: {}, sig: null, busy: false, timer: null, fails: 0, useList: false, started: false, lastChange: 0 };
+
+        function liveBaseline() {
+            live.prev = {};
+            currentLinks.forEach(l => { live.prev[l.code] = { count: l.selectedCount || 0, updatedAt: l.updatedAt || 0, online: undefined, sub: l.submittedAt || null }; });
+            live.sig = null;   // diisi oleh polling pertama
+        }
+
+        function ensureToastBox() {
+            let b = document.getElementById('liveToasts');
+            if (!b) {
+                b = document.createElement('div');
+                b.id = 'liveToasts';
+                b.className = 'fixed top-4 right-4 z-[60] flex flex-col gap-2 w-72 max-w-[calc(100vw-2rem)] pointer-events-none';
+                document.body.appendChild(b);
+            }
+            return b;
+        }
+
+        function liveToast(code, title, detail, icon) {
+            const box = ensureToastBox();
+            const old = box.querySelector('[data-toast="' + code + '"]');
+            if (old) old.remove();
+            const el = document.createElement('div');
+            el.dataset.toast = code;
+            el.className = 'live-toast pointer-events-auto cursor-pointer bg-white border border-slate-200 border-l-4 border-l-blue-500 rounded-xl shadow-lg p-3 text-xs';
+            el.innerHTML = '<p class="font-bold text-slate-800"><i class="fa-solid ' + icon + ' text-blue-600 mr-1.5"></i>' + escapeHtml(title) + '</p><p class="text-slate-500 mt-0.5">' + escapeHtml(detail) + '</p>';
+            el.onclick = () => { flashCard(code, true); el.remove(); };
+            box.appendChild(el);
+            while (box.children.length > 4) box.firstChild.remove();
+            setTimeout(() => { if (el.parentNode) { el.classList.add('live-toast-out'); setTimeout(() => el.remove(), 250); } }, 6000);
+        }
+
+        function cardOf(code) { return document.querySelector('#linkList [data-code="' + code + '"]'); }
+        function flashCard(code, scroll) {
+            const c = cardOf(code);
+            if (!c) return;
+            if (scroll) c.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            c.classList.remove('live-flash'); void c.offsetWidth; c.classList.add('live-flash');
+        }
+
+        function liveApply(items, sig) {
+            // link baru / status / batas waktu berubah -> muat ulang daftar penuh
+            const sigChanged = live.sig !== null && sig !== live.sig;
+            live.sig = sig;
+            // klien baru saja menekan Kirim (selesai memilih)
+            const subToast = {};
+            Object.keys(items).forEach(code => {
+                const it = items[code], p = live.prev[code];
+                if (p && it.sub && it.sub !== p.sub) {
+                    const l = currentLinks.find(x => x.code === code);
+                    liveToast(code, ((l && l.name) || 'Klien') + ' selesai memilih', 'Pilihan ' + it.count + ' foto sudah dikirim', 'fa-paper-plane');
+                    p.sub = it.sub; subToast[code] = true;
+                }
+            });
+            if (sigChanged) { loadLinkList(true); return; }
+            const now = Date.now();
+            Object.keys(items).forEach(code => {
+                const it = items[code], p = live.prev[code];
+                const l = currentLinks.find(x => x.code === code);
+                if (!l) return;
+                const name = l.name || 'Klien';
+                const changed = p && (it.count !== p.count || (it.updatedAt || 0) > (p.updatedAt || 0));
+                if (changed) {
+                    live.lastChange = now;
+                    if (it.count !== p.count && !subToast[code]) {
+                        const more = it.count > p.count;
+                        liveToast(code, name + (more ? ' sedang memilih foto' : ' mengubah pilihan'), p.count + ' → ' + it.count + ' foto' + (l.kuota ? ' (kuota ' + l.kuota + ')' : ''), 'fa-hand-pointer');
+                    }
+                    flashCard(code);
+                } else if (p && p.online === 0 && it.online > 0) {
+                    liveToast(code, name + ' membuka link', 'Klien sedang online sekarang', 'fa-eye');
+                }
+                l.selectedCount = it.count; l.updatedAt = it.updatedAt; l.online = it.online;
+                const c = cardOf(code);
+                if (c) {
+                    const pr = c.querySelector('.js-prog'); if (pr) pr.textContent = l.kuota ? it.count + ' / ' + l.kuota + ' foto' : it.count + ' foto';
+                    const up = c.querySelector('.js-upd'); if (up) up.textContent = fmtDate(it.updatedAt);
+                    const on = c.querySelector('.js-online'); if (on) on.classList.toggle('hidden', !(it.online > 0));
+                    const sb = c.querySelector('.fa-wand-magic-sparkles'); if (sb && sb.parentNode) sb.parentNode.classList.toggle('opacity-50', !it.count);
+                }
+                live.prev[code] = { count: it.count, updatedAt: it.updatedAt || 0, online: it.online === undefined ? (p ? p.online : undefined) : it.online, sub: it.sub !== undefined ? it.sub : (p ? p.sub : null) };
+            });
+        }
+
+        async function livePoll() {
+            if (live.busy) return;
+            live.busy = true;
+            try {
+                if (document.hidden || document.getElementById('linkList').dataset.loaded !== '1') return;
+                let res = null;
+                if (!live.useList) {
+                    res = await Admin.call({ action: 'activity' });
+                    if (res && !res.ok && res.error === 'unknown_action') live.useList = true;   // Code.gs lama: pakai 'list' (lebih berat)
+                }
+                if (live.useList) {
+                    const r = await Admin.call({ action: 'list' });
+                    if (r && r.ok) {
+                        const items = {}; const parts = [];
+                        r.links.forEach(l => { items[l.code] = { count: l.selectedCount || 0, updatedAt: l.updatedAt || 0, online: undefined }; parts.push([l.code, l.name, l.kuota, l.deadline, l.closed].join('~')); });
+                        liveApply(items, parts.join('|'));
+                    }
+                } else if (res && res.ok) {
+                    liveApply(res.items || {}, res.sig);
+                }
+                live.fails = 0;
+            } catch (e) { live.fails++; }
+            finally { live.busy = false; }
+        }
+
+        function liveSchedule() {
+            clearTimeout(live.timer);
+            const anyOnline = Object.keys(live.prev).some(c => live.prev[c].online > 0);
+            const recent = Date.now() - live.lastChange < 120000;
+            let delay = (anyOnline || recent) ? 4000 : 8000;
+            if (live.useList) delay = Math.max(delay, 12000);
+            if (live.fails) delay = Math.min(30000, delay * Math.pow(2, live.fails));
+            live.timer = setTimeout(async () => { await livePoll(); liveSchedule(); }, delay);
+        }
+
+        function startLive() {
+            if (live.started) return;
+            live.started = true;
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) { livePoll(); liveSchedule(); } });
+            liveSchedule();
+        }
+
+        // ===== PROGRES, FILTER & STATISTIK =====
+        const PROG = [
+            { k: 'memilih', label: 'Memilih', icon: 'fa-hand-pointer' },
+            { k: 'dikirim', label: 'Terkirim', icon: 'fa-paper-plane' },
+            { k: 'diedit',  label: 'Diedit',   icon: 'fa-wand-magic-sparkles' },
+            { k: 'selesai', label: 'Selesai',  icon: 'fa-circle-check' }
+        ];
+        const FILTERS = [
+            { k: 'semua',   label: 'Semua' },
+            { k: 'aktif',   label: 'Sedang memilih' },
+            { k: 'belum',   label: 'Belum memilih' },
+            { k: 'dikirim', label: 'Terkirim' },
+            { k: 'diedit',  label: 'Diedit' },
+            { k: 'selesai', label: 'Selesai' },
+            { k: 'habis',   label: 'Habis / ditutup' }
+        ];
+        let listFilter = 'semua';
+        try { listFilter = sessionStorage.getItem('cp_list_filter') || 'semua'; } catch (e) {}
+        const progOf = (l) => PROG.some(p => p.k === l.progres) ? l.progres : 'memilih';
+        const isExpired = (l, now) => l.deadline !== null && l.deadline !== undefined && now > l.deadline;
+        function matchFilter(l, f, now) {
+            const pg = progOf(l);
+            switch (f) {
+                case 'aktif':   return pg === 'memilih' && !l.closed && !isExpired(l, now) && (l.selectedCount || 0) > 0;
+                case 'belum':   return pg === 'memilih' && !l.closed && !isExpired(l, now) && !(l.selectedCount || 0);
+                case 'dikirim': case 'diedit': case 'selesai': return pg === f;
+                case 'habis':   return pg === 'memilih' && (l.closed || isExpired(l, now));
+                default:        return true;
+            }
+        }
+        function onListFilter() { renderLinkList(Date.now()); }
+        function setListFilter(k) {
+            listFilter = k;
+            try { sessionStorage.setItem('cp_list_filter', k); } catch (e) {}
+            renderLinkList(Date.now());
+        }
+        function fmtDur(ms) {
+            if (!(ms >= 0)) return '-';
+            const m = Math.round(ms / 60000);
+            if (m < 1) return '< 1 menit';
+            if (m < 60) return m + ' menit';
+            const h = Math.floor(m / 60), mm = m % 60;
+            if (h < 24) return h + ' jam' + (mm ? ' ' + mm + ' menit' : '');
+            const d = Math.floor(h / 24), hh = h % 24;
+            return d + ' hari' + (hh ? ' ' + hh + ' jam' : '');
+        }
+        function renderStats() {
+            const durs = currentLinks.filter(l => l.openedAt && l.submittedAt && l.submittedAt >= l.openedAt).map(l => l.submittedAt - l.openedAt);
+            document.getElementById('statsBox').classList.toggle('hidden', !currentLinks.length);
+            if (!durs.length) {
+                document.getElementById('statAvg').textContent = 'Belum ada data';
+                document.getElementById('statMin').textContent = '-'; document.getElementById('statMax').textContent = '-';
+                document.getElementById('statNote').textContent = 'Dihitung otomatis setelah klien membuka link lalu menekan Kirim.';
+                return;
+            }
+            const avg = durs.reduce((x, y) => x + y, 0) / durs.length;
+            document.getElementById('statAvg').textContent = fmtDur(avg);
+            document.getElementById('statMin').textContent = fmtDur(Math.min(...durs));
+            document.getElementById('statMax').textContent = fmtDur(Math.max(...durs));
+            document.getElementById('statNote').textContent = 'Dari ' + durs.length + ' klien · dihitung sejak klien pertama membuka link sampai menekan Kirim.';
+        }
+        function renderFilterChips(now) {
+            const box = document.getElementById('filterChips');
+            box.innerHTML = FILTERS.map(f => {
+                const n = currentLinks.filter(l => matchFilter(l, f.k, now)).length;
+                return `<button type="button" onclick="setListFilter('${f.k}')" class="flt ${listFilter === f.k ? 'on' : ''}">${f.label}<span>${n}</span></button>`;
+            }).join('');
+        }
+
+        function renderLinkList(now) {
+            const box = document.getElementById('linkList');
+            document.getElementById('filterBox').classList.toggle('hidden', !currentLinks.length);
+            // tanggal link tertua = patokan lama pemakaian (untuk ajakan review setelah 7 hari)
+            try { const ts = currentLinks.map(l => Number(l.createdAt)).filter(x => x > 0); if (ts.length && window.Admin && Admin.noteFirstUse) Admin.noteFirstUse(Math.min.apply(null, ts)); } catch (e) {}
+            renderStats();
+            if (!currentLinks.length) { box.innerHTML = '<p class="p-6 text-sm text-slate-400 text-center">Belum ada link.</p>'; return; }
+            renderFilterChips(now);
+            const q = (document.getElementById('listSearch').value || '').trim().toLowerCase();
+            const shown = currentLinks.filter(l => matchFilter(l, listFilter, now) && (!q || (l.name || '').toLowerCase().includes(q) || (l.code || '').toLowerCase().includes(q)));
+            if (!shown.length) { box.innerHTML = '<p class="p-6 text-sm text-slate-400 text-center">Tidak ada link yang cocok.</p>'; return; }
+            box.innerHTML = shown.map(l => {
+                const expired = isExpired(l, now);
+                const pg = progOf(l);
+                let state, tone;
+                if (pg === 'selesai') { state = 'Selesai'; tone = 'bg-green-100 text-green-700'; }
+                else if (pg === 'diedit') { state = 'Diedit'; tone = 'bg-blue-100 text-blue-700'; }
+                else if (pg === 'dikirim') { state = 'Terkirim'; tone = 'bg-amber-100 text-amber-700'; }
+                else if (l.closed) { state = 'Ditutup'; tone = 'bg-slate-100 text-slate-600'; }
+                else if (expired) { state = 'Waktu habis'; tone = 'bg-red-100 text-red-700'; }
+                else { state = 'Aktif'; tone = 'bg-green-100 text-green-700'; }
+                const progress = l.kuota ? `${l.selectedCount} / ${l.kuota} foto` : `${l.selectedCount} foto`;
+                const pIdx = PROG.findIndex(p => p.k === pg);
+                const steps = PROG.map((p, i) => `<button type="button" onclick="setProgres('${l.code}','${p.k}')" class="pg ${i < pIdx ? 'done' : i === pIdx ? 'now' : ''}" title="Ubah progres ke ${p.label}"><i class="fa-solid ${i < pIdx ? 'fa-check' : p.icon}"></i><span>${p.label}</span></button>`).join('');
+                const PG_HINT = { memilih: 'Klien masih memilih foto.', dikirim: 'Klien sudah mengirim pilihan. Klik "Diedit" saat Anda mulai mengedit.', diedit: 'Foto sedang diedit. Pilihan klien dikunci.', selesai: 'Hasil sudah selesai. Pilihan klien dikunci.' };
+                const dur = (l.openedAt && l.submittedAt && l.submittedAt >= l.openedAt) ? fmtDur(l.submittedAt - l.openedAt) : '';
+                return `<div class="p-4 space-y-2" data-code="${l.code}">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="font-bold text-sm text-slate-800 truncate">${escapeHtml(l.name || '(tanpa nama)')}</p>
+                            <p class="text-[11px] text-slate-500 font-mono">${escapeHtml(l.code)}</p>
+                        </div>
+                        <div class="shrink-0 flex flex-col items-end gap-1">
+                            <span class="text-[10px] font-bold px-2 py-1 rounded-full ${tone}">${state}</span>
+                            <span class="js-online text-[10px] font-bold text-green-700 ${l.online > 0 ? '' : 'hidden'}"><span class="inline-block w-1.5 h-1.5 rounded-full bg-green-500 mr-1 live-dot"></span>Klien online</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-slate-600">
+                        <p><i class="fa-solid fa-images mr-1 text-slate-400"></i><span class="js-prog">${progress}</span></p>
+                        <p><i class="fa-solid fa-hourglass-half mr-1 text-slate-400"></i>Batas: ${l.deadline ? fmtDate(l.deadline) : 'Tanpa batas'}</p>
+                        <p class="col-span-2"><i class="fa-regular fa-clock mr-1 text-slate-400"></i>Terakhir memilih: <span class="js-upd">${fmtDate(l.updatedAt)}</span></p>
+                        <p class="col-span-2"><i class="fa-solid fa-download mr-1 text-slate-400"></i>Download foto: ${l.dl ? '<b class="text-green-700">Diizinkan</b>' : '<span class="text-slate-500">Tidak diizinkan</span>'}</p>
+                        ${l.pin ? `<p class="col-span-2"><i class="fa-solid fa-lock mr-1 text-slate-400"></i>PIN: <button type="button" onclick="copyPin('${l.code}')" class="font-mono font-bold tracking-widest text-slate-800 hover:text-blue-600" title="Ketuk untuk menyalin PIN">${escapeHtml(l.pin)}</button></p>` : ''}
+                        ${l.openedAt ? '' : '<p class="col-span-2 text-slate-400"><i class="fa-regular fa-eye-slash mr-1"></i>Link belum dibuka klien</p>'}
+                        ${dur ? `<p class="col-span-2"><i class="fa-solid fa-stopwatch mr-1 text-slate-400"></i>Waktu memilih: <b>${dur}</b></p>` : ''}
+                        ${l.hasil ? `<p class="col-span-2 truncate"><i class="fa-solid fa-link mr-1 text-slate-400"></i>Hasil: <a href="${escapeHtml(l.hasil)}" target="_blank" rel="noopener" class="text-blue-600 font-semibold hover:underline">${escapeHtml(l.hasil)}</a></p>` : ''}
+                    </div>
+                    <div class="pg-row">${steps}</div>
+                    <p class="pg-cap"><i class="fa-solid fa-circle-info"></i><span>${PG_HINT[pg]} <span class="opacity-70">Ketuk langkah untuk mengubah status.</span></span></p>
+                    <div class="lk-actions pt-1 space-y-2">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="openClientLink('${l.code}')" class="lk-btn lk-pri" title="Buka portal klien untuk tes (mode tes: pilihan tidak disimpan dan link tidak ditandai dibuka klien)"><i class="fa-solid fa-arrow-up-right-from-square"></i><span>Buka & Tes</span></button>
+                            <button onclick="copyClientLink('${l.code}')" class="lk-btn lk-dark"><i class="fa-solid fa-copy"></i><span>Salin Link</span></button>
+                        </div>
+                        <div class="grid grid-cols-1 gap-2">
+                            <button onclick="sendToSorter('${l.code}')" class="lk-btn lk-pri ${l.selectedCount ? '' : 'opacity-50 cursor-not-allowed'}" title="Kirim daftar foto pilihan klien langsung ke Auto RAW Sorter"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Pakai di RAW Sorter</span></button>
+                        </div>
+                        <div class="lk-tools grid grid-cols-4">
+                            <button onclick="openEditLink('${l.code}')" class="lk-tool" title="Edit kuota & batas waktu"><i class="fa-solid fa-pen-to-square"></i><span>Edit</span></button>
+                            <button onclick="openRemind('${l.code}')" class="lk-tool lk-wa" title="Ingatkan klien lewat WhatsApp"><i class="fa-brands fa-whatsapp"></i><span>Ingatkan</span></button>
+                            <button onclick="toggleLinkClosed('${l.code}', ${l.closed ? 'false' : 'true'})" class="lk-tool ${l.closed ? 'lk-open' : ''}" title="${l.closed ? 'Buka link lagi' : 'Tutup link sekarang'}"><i class="fa-solid ${l.closed ? 'fa-lock-open' : 'fa-lock'}"></i><span>${l.closed ? 'Buka' : 'Tutup'}</span></button>
+                            <button onclick="deleteLink('${l.code}')" class="lk-tool lk-del" title="Hapus link"><i class="fa-solid fa-trash-can"></i><span>Hapus</span></button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // Ubah progres pengerjaan (dengan konfirmasi). Selesai: bisa menyertakan link hasil foto.
+        async function setProgres(code, pg) {
+            const l = currentLinks.find(x => x.code === code);
+            if (!l) return;
+            const cur = progOf(l);
+            const P = PROG.find(p => p.k === pg);
+            if (pg === cur && pg !== 'selesai') return;
+            const who = '<b>' + escapeHtml(l.name || code) + '</b>';
+            const desc = {
+                memilih: 'Klien ' + who + ' bisa memilih & mengubah pilihan lagi.',
+                dikirim: 'Tandai pilihan ' + who + ' sudah diterima. Klien masih bisa mengubah pilihan.',
+                diedit: 'Klien ' + who + ' akan melihat status <b>Sedang diedit</b> dan pilihannya <b>dikunci</b>.',
+                selesai: 'Klien ' + who + ' akan melihat status <b>Selesai</b>. Isi link hasil foto agar klien bisa langsung mengunduh.'
+            }[pg];
+            const ans = await askConfirm({
+                title: pg === cur ? 'Ubah link hasil?' : 'Ubah progres ke "' + P.label + '"?',
+                html: desc, okText: 'Ya, Simpan', icon: P.icon,
+                input: pg === 'selesai' ? { label: 'Link hasil foto (opsional)', placeholder: 'https://drive.google.com/...', value: l.hasil || '', hint: 'Mis. folder Google Drive berisi foto yang sudah diedit.' } : null
+            });
+            if (!ans) return;
+            const fields = { progres: pg };
+            if (pg === 'selesai') {
+                const h = ans.value || '';
+                if (h && !/^https?:\/\/\S{3,}$/i.test(h)) return showAlert('Link hasil harus diawali https://', true);
+                fields.hasil = h;
+            }
+            try {
+                const res = await Admin.call(Object.assign({ action: 'updateLink', c: code }, fields));
+                if (!res.ok) {
+                    if (res.error === 'unknown_action' || res.error === 'bad_request') return showAlert('Fitur progres butuh kode.gs terbaru. Tempel kode baru lalu Deploy > New version.', true);
+                    if (res.error !== 'unauthorized') showAlert(serverErrorText(res.error, res), true);
+                    return;
+                }
+                Object.assign(l, fields);
+                renderLinkList(Date.now());
+                showAlert('Progres diubah ke ' + P.label + '.');
+                loadLinkList(true);
+            } catch (e) { showAlert('Server tidak dapat dihubungi.', true); }
+        }
+
+        // ===== INGATKAN KLIEN (WhatsApp) =====
+        let remindCode = null, studioName = '';
+        function remindMessage(l) {
+            const now = Date.now();
+            const lines = ['Halo ' + (l.name || 'Kak') + ' 👋', '', 'Sekadar mengingatkan untuk memilih foto di link berikut ya:', clientLinkFor(l.code), ''];
+            const n = l.selectedCount || 0;
+            if (!n) lines.push('Saat ini belum ada foto yang dipilih.');
+            else lines.push('Saat ini sudah terpilih ' + n + (l.kuota ? ' dari ' + l.kuota : '') + ' foto.');
+            if (l.deadline && l.deadline > now) lines.push('Batas waktu memilih: ' + fmtDate(l.deadline) + ' (sisa ' + fmtDur(l.deadline - now) + ').');
+            lines.push('', 'Jika sudah selesai, tekan tombol *Kirim WA* di halaman tersebut ya.', '', 'Terima kasih 🙏');
+            if (studioName) lines.push(studioName);
+            return lines.join('\n');
+        }
+        function openRemind(code) {
+            const l = currentLinks.find(x => x.code === code);
+            if (!l) return;
+            remindCode = code;
+            document.getElementById('remindSub').textContent = (l.name || '(tanpa nama)') + ' · ' + code;
+            document.getElementById('remindPhone').value = l.phone || '';
+            document.getElementById('remindText').value = remindMessage(l);
+            document.getElementById('remindModal').classList.remove('hidden');
+        }
+        function closeRemind() { document.getElementById('remindModal').classList.add('hidden'); remindCode = null; }
+        function sendRemind() {
+            let ph = document.getElementById('remindPhone').value.replace(/[^0-9]/g, '');
+            if (ph.startsWith('0')) ph = '62' + ph.slice(1); else if (ph.startsWith('8')) ph = '62' + ph;
+            const txt = document.getElementById('remindText').value.trim();
+            if (!txt) return showAlert('Pesan tidak boleh kosong.', true);
+            const url = 'https://api.whatsapp.com/send?' + (ph ? 'phone=' + ph + '&' : '') + 'text=' + encodeURIComponent(txt);
+            window.open(url, '_blank');
+            closeRemind();
+        }
+
+        // Ambil daftar foto pilihan klien dari server lalu buka Auto RAW Sorter dengan daftar sudah terisi
+        async function sendToSorter(code) {
+            const link = currentLinks.find(l => l.code === code) || {};
+            const tab = window.open('', '_blank');   // dibuka sekarang agar tidak diblokir popup blocker
+            try {
+                const res = await Admin.call({ action: 'get', c: code });
+                const items = (res && res.ok && res.selection && res.selection.items) || [];
+                if (!items.length) {
+                    if (tab) tab.close();
+                    return showAlert('Klien ini belum memilih foto.', true);
+                }
+                localStorage.setItem('cpSorterImport', JSON.stringify({
+                    name: link.name || '', code: code, t: Date.now(), names: items.map(i => i.name), folders: items.map(i => i.folder || '')
+                }));
+                if (tab) tab.location.href = 'admin.html'; else location.href = 'admin.html';
+            } catch (e) {
+                if (tab) tab.close();
+                showAlert('Server tidak dapat dihubungi.', true);
+            }
+        }
+
+        function clientLinkFor(code) {
+            const base = document.getElementById('baseUrl').value.trim();
+            return (base.endsWith('/') ? base : base + '/') + '?c=' + code;
+        }
+
+        // Buka portal klien dalam mode tes: tidak menyimpan pilihan, tidak mengirim notifikasi, dan tidak menandai link "dibuka klien"
+        const testedCodes = new Set();
+        function openClientLink(code) {
+            testedCodes.add(code);
+            const w = window.open(clientLinkFor(code) + '&preview=1', '_blank', 'noopener');
+            if (!w) showAlert('Pop-up diblokir browser. Izinkan pop-up untuk halaman ini.', true);
+        }
+
+        function copyClientLink(code) {
+            const link = clientLinkFor(code);
+            navigator.clipboard.writeText(link).then(() => showAlert('Link klien disalin!')).catch(() => { prompt('Salin link ini:', link); });
+        }
+
+        async function updateLinkOnServer(code, fields) {
+            const res = await Admin.call(Object.assign({ action: 'updateLink', c: code }, fields));
+            if (!res.ok) { if (res.error !== 'unauthorized') showAlert(serverErrorText(res.error, res), true); return false; }
+            return true;
+        }
+
+        async function extendLink(code) {
+            const input = prompt('Perpanjang batas waktu sampai berapa hari dari sekarang? (contoh: 3)\nBatas baru jatuh pada pukul 23:59.', '3');
+            if (input === null) return;
+            const days = parseInt(input, 10);
+            if (!(days > 0)) return showAlert('Masukkan jumlah hari yang valid.', true);
+            const d = new Date(); d.setDate(d.getDate() + days); d.setHours(23, 59, 0, 0);
+            try {
+                if (await updateLinkOnServer(code, { deadline: d.getTime(), status: 'aktif' })) { showAlert('Batas waktu diperpanjang.'); loadLinkList(); }
+            } catch (e) { showAlert('Server tidak dapat dihubungi.', true); }
+        }
+
+        async function toggleLinkClosed(code, close) {
+            const l = currentLinks.find(x => x.code === code) || {};
+            const who = '<b>' + escapeHtml(l.name || code) + '</b>';
+            const ok = await askConfirm(close
+                ? { title: 'Tutup link ini?', html: 'Klien ' + who + ' tidak bisa memilih foto lagi sampai link dibuka kembali.', okText: 'Ya, Tutup', tone: 'danger', icon: 'fa-lock' }
+                : { title: 'Buka link lagi?', html: 'Klien ' + who + ' bisa memilih foto kembali.', okText: 'Ya, Buka', icon: 'fa-lock-open' });
+            if (!ok) return;
+            try {
+                if (await updateLinkOnServer(code, { status: close ? 'tutup' : 'aktif' })) { showAlert(close ? 'Link ditutup.' : 'Link dibuka kembali.'); loadLinkList(); }
+            } catch (e) { showAlert('Server tidak dapat dihubungi.', true); }
+        }
+
+
+        // ===== KONFIRMASI (dipakai untuk edit, hapus, tutup/buka link) =====
+        function askConfirm(opt) {
+            const m = document.getElementById('confirmModal');
+            const danger = opt.tone === 'danger';
+            document.getElementById('confirmTitle').textContent = opt.title;
+            document.getElementById('confirmText').innerHTML = opt.html || '';
+            const ic = document.getElementById('confirmIcon');
+            ic.className = 'w-12 h-12 mx-auto rounded-full flex items-center justify-center text-xl mb-3 ' + (danger ? 'bg-rose-100 text-rose-600' : 'bg-blue-100 text-blue-600');
+            ic.innerHTML = '<i class="fa-solid ' + (opt.icon || (danger ? 'fa-triangle-exclamation' : 'fa-circle-question')) + '"></i>';
+            const ok = document.getElementById('confirmOk');
+            ok.textContent = opt.okText || 'Ya, Lanjutkan';
+            ok.className = 'flex-1 px-4 py-2.5 text-xs font-bold text-white rounded-lg shadow-sm transition ' + (danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-blue-600 hover:bg-blue-700');
+            const ib = document.getElementById('confirmInputBox'), inp = document.getElementById('confirmInput');
+            ib.classList.toggle('hidden', !opt.input);
+            if (opt.input) {
+                document.getElementById('confirmInputLabel').textContent = opt.input.label || '';
+                document.getElementById('confirmInputHint').textContent = opt.input.hint || '';
+                inp.placeholder = opt.input.placeholder || ''; inp.value = opt.input.value || '';
+            }
+            m.classList.remove('hidden');
+            setTimeout(() => (opt.input ? inp : ok).focus(), 30);
+            return new Promise(resolve => {
+                const done = (v) => {
+                    m.classList.add('hidden');
+                    ok.onclick = null;
+                    m.querySelectorAll('[data-cancel]').forEach(b => b.onclick = null);
+                    document.removeEventListener('keydown', onKey, true);
+                    resolve(v);
+                };
+                const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+                ok.onclick = () => done(opt.input ? { value: inp.value.trim() } : true);
+                inp.onkeydown = opt.input ? (e) => { if (e.key === 'Enter') { e.preventDefault(); ok.click(); } } : null;
+                m.querySelectorAll('[data-cancel]').forEach(b => b.onclick = () => done(false));
+                document.addEventListener('keydown', onKey, true);
+            });
+        }
+
+        // ===== EDIT LINK: kuota & batas waktu =====
+        let editCode = null;
+        function openEditLink(code) {
+            const l = currentLinks.find(x => x.code === code);
+            if (!l) return;
+            editCode = code;
+            document.getElementById('editSub').textContent = (l.name || '(tanpa nama)') + ' · ' + code;
+            document.getElementById('editKuota').value = l.kuota || '';
+            document.getElementById('editDeadline').value = l.deadline ? toLocalInputValue(new Date(l.deadline)) : '';
+            document.getElementById('editDl').checked = !!l.dl;
+            document.getElementById('editPinCheck').checked = !!l.pin;
+            document.getElementById('editPinValue').value = l.pin || '';
+            document.getElementById('editPinBox').classList.toggle('hidden', !l.pin);
+            updateEditHints();
+            document.getElementById('editModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('editKuota').focus(), 30);
+        }
+        function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); editCode = null; }
+        function setEditDays(days) {
+            const input = document.getElementById('editDeadline');
+            if (!days) input.value = '';
+            else {
+                // ditambahkan dari batas lama jika masih berlaku, kalau tidak dari hari ini; jatuh pukul 23:59
+                const l = currentLinks.find(x => x.code === editCode) || {};
+                const cur = input.value ? new Date(input.value).getTime() : (l.deadline || 0);
+                const d = new Date(Math.max(cur || 0, Date.now()));
+                d.setDate(d.getDate() + days); d.setHours(23, 59, 0, 0);
+                input.value = toLocalInputValue(d);
+            }
+            updateEditHints();
+        }
+        function editValues() {
+            const kv = document.getElementById('editKuota').value.trim();
+            const k = parseInt(kv, 10);
+            const dv = document.getElementById('editDeadline').value;
+            const ms = dv ? new Date(dv).getTime() : null;
+            return { kuota: k > 0 ? k : null, kuotaBad: kv !== '' && !(k > 0), deadline: (ms === null || isNaN(ms)) ? null : ms, dl: document.getElementById('editDl').checked, pin: document.getElementById('editPinCheck').checked ? document.getElementById('editPinValue').value.trim() : '' };
+        }
+        function updateEditHints() {
+            const l = currentLinks.find(x => x.code === editCode) || {};
+            const v = editValues();
+            const kh = document.getElementById('editKuotaHint');
+            const sel = l.selectedCount || 0;
+            if (v.kuotaBad) { kh.textContent = 'Isi angka lebih dari 0, atau kosongkan agar bebas.'; kh.className = 'text-[11px] text-red-600 mt-1'; }
+            else if (v.kuota && sel > v.kuota) { kh.textContent = 'Klien sudah memilih ' + sel + ' foto, lebih banyak dari kuota baru.'; kh.className = 'text-[11px] text-amber-600 mt-1'; }
+            else { kh.textContent = 'Sudah dipilih: ' + sel + ' foto. ' + (v.kuota ? 'Sisa kuota: ' + (v.kuota - sel) + ' foto.' : 'Tanpa batas jumlah.'); kh.className = 'text-[11px] text-slate-500 mt-1'; }
+            const dh = document.getElementById('editDeadlineHint');
+            if (v.deadline === null) { dh.textContent = 'Tanpa batas waktu.'; dh.className = 'text-[11px] text-slate-500 mt-1'; }
+            else if (v.deadline <= Date.now()) { dh.textContent = 'Waktu ini sudah lewat, klien tidak akan bisa memilih.'; dh.className = 'text-[11px] text-red-600 mt-1'; }
+            else { dh.textContent = 'Berakhir ' + formatDeadline(v.deadline); dh.className = 'text-[11px] text-slate-500 mt-1'; }
+        }
+        async function saveEditLink() {
+            const code = editCode;
+            const l = currentLinks.find(x => x.code === code);
+            if (!l) return closeEditModal();
+            const v = editValues();
+            if (v.kuotaBad) return showAlert('Kuota harus angka lebih dari 0, atau kosongkan.', true);
+            const changes = [];
+            if ((l.kuota || null) !== v.kuota) changes.push('Kuota: <b>' + (l.kuota || 'bebas') + '</b> → <b>' + (v.kuota || 'bebas') + '</b>');
+            if ((l.deadline || null) !== v.deadline) changes.push('Batas waktu: <b>' + (l.deadline ? fmtDate(l.deadline) : 'tanpa batas') + '</b> → <b>' + (v.deadline ? fmtDate(v.deadline) : 'tanpa batas') + '</b>');
+            if (!!l.dl !== v.dl) changes.push('Download foto: <b>' + (l.dl ? 'diizinkan' : 'tidak diizinkan') + '</b> → <b>' + (v.dl ? 'diizinkan' : 'tidak diizinkan') + '</b>');
+            if (document.getElementById('editPinCheck').checked && !PIN_OK(v.pin)) return showAlert('PIN harus 4–8 angka.', true);
+            const pinChanged = (l.pin || '') !== v.pin;
+            if (pinChanged) changes.push('PIN: <b>' + (l.pin || 'tanpa PIN') + '</b> → <b>' + (v.pin || 'tanpa PIN') + '</b>');
+            if (!changes.length) { closeEditModal(); return showAlert('Tidak ada perubahan.'); }
+            let warn = '';
+            if (v.deadline !== null && v.deadline <= Date.now()) warn += '<p class="mt-2 text-red-600 text-xs font-bold">Batas waktu sudah lewat, klien tidak bisa memilih lagi.</p>';
+            if (v.kuota && (l.selectedCount || 0) > v.kuota) warn += '<p class="mt-2 text-amber-600 text-xs font-bold">Pilihan klien (' + l.selectedCount + ' foto) melebihi kuota baru.</p>';
+            if (l.closed) warn += '<p class="mt-2 text-slate-500 text-xs">Link ini masih <b>ditutup</b>. Klik "Buka Lagi" agar klien bisa memilih.</p>';
+            if (pinChanged && v.pin) warn += '<p class="mt-2 text-slate-500 text-xs">Kirim PIN baru ke klien. Perangkat klien yang sudah terbuka akan diminta PIN lagi.</p>';
+            if (pinChanged && !(await serverSupportsPin())) return showAlert(PIN_OLD_SERVER_MSG, true);
+            const ok = await askConfirm({ title: 'Simpan perubahan?', html: '<p class="text-left inline-block">' + changes.join('<br>') + '</p>' + warn, okText: 'Ya, Simpan', icon: 'fa-pen-to-square' });
+            if (!ok) return;
+            const btn = document.getElementById('editSaveBtn');
+            btn.disabled = true; btn.classList.add('opacity-60');
+            try {
+                if (await updateLinkOnServer(code, Object.assign({ kuota: v.kuota || '', deadline: v.deadline, dl: v.dl }, pinChanged ? { pin: v.pin } : {}))) { closeEditModal(); showAlert('Link berhasil diperbarui.'); loadLinkList(); }
+            } catch (e) { showAlert('Server tidak dapat dihubungi.', true); }
+            finally { btn.disabled = false; btn.classList.remove('opacity-60'); }
+        }
+
+        // ===== HAPUS LINK =====
+        async function deleteLink(code) {
+            const l = currentLinks.find(x => x.code === code) || {};
+            const sel = l.selectedCount || 0;
+            const ok = await askConfirm({
+                title: 'Hapus link ini?',
+                html: 'Link <b>' + escapeHtml(l.name || '(tanpa nama)') + '</b> <span class="font-mono text-xs">(' + escapeHtml(code) + ')</span> akan dihapus permanen' +
+                    (sel ? ' beserta <b>' + sel + ' foto pilihan</b> klien' : '') + '.<br><span class="text-red-600 font-bold text-xs">Klien tidak bisa membuka link ini lagi dan tindakan ini tidak bisa dibatalkan.</span>',
+                okText: 'Ya, Hapus', tone: 'danger', icon: 'fa-trash-can'
+            });
+            if (!ok) return;
+            try {
+                const res = await Admin.call({ action: 'deleteLink', c: code });
+                if (!res.ok && res.error !== 'not_found') {
+                    if (res.error === 'unknown_action') return showAlert('Fitur hapus butuh kode.gs terbaru. Tempel kode baru lalu Deploy > New version.', true);
+                    if (res.error !== 'unauthorized') showAlert(serverErrorText(res.error, res), true);
+                    return;
+                }
+                currentLinks = currentLinks.filter(x => x.code !== code);
+                delete live.prev[code];
+                renderLinkList(Date.now());
+                try { localStorage.setItem(LIST_CACHE, JSON.stringify({ links: currentLinks })); } catch (e) {}
+                showAlert('Link dihapus.');
+                loadLinkList(true);
+            } catch (e) { showAlert('Server tidak dapat dihubungi.', true); }
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !document.getElementById('editModal').classList.contains('hidden') && document.getElementById('confirmModal').classList.contains('hidden')) closeEditModal();
+            if (e.key === 'Escape' && !document.getElementById('remindModal').classList.contains('hidden')) closeRemind();
+            if (e.key === 'Enter' && !document.getElementById('editModal').classList.contains('hidden') && document.getElementById('confirmModal').classList.contains('hidden') && e.target.tagName === 'INPUT') { e.preventDefault(); saveEditLink(); }
+        });
+
+        // ===== PIN OPSIONAL =====
+        let resultPin = '', resultCode = '';
+        function testResultLink() { if (resultCode) openClientLink(resultCode); }
+        // Ingatkan vendor sekali jika link belum dites sebelum dikirim ke klien
+        async function confirmTestedBeforeSend() {
+            if (!resultCode || testedCodes.has(resultCode)) return true;
+            return await askConfirm({ title: 'Link belum dites', html: 'Disarankan membuka dan mencoba link ini dulu sebelum dikirim ke klien: PIN, tampilan di HP, dan memilih foto.', okText: 'Tetap Kirim', icon: 'fa-flask' });
+        }
+        const PIN_OK = (v) => /^[0-9]{4,8}$/.test(String(v || ''));
+        function randomPin(inputId) {
+            const a = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(a);
+            document.getElementById(inputId).value = String(a[0] % 10000).padStart(4, '0');
+        }
+        function togglePinField(checkId, boxId, inputId) {
+            const on = document.getElementById(checkId).checked;
+            document.getElementById(boxId).classList.toggle('hidden', !on);
+            const inp = document.getElementById(inputId);
+            if (on && !inp.value) randomPin(inputId);
+        }
+        async function serverSupportsPin() {
+            try { const v = await Admin.checkServer(); return v.version === null || v.version >= 7; } catch (e) { return true; }
+        }
+        const PIN_OLD_SERVER_MSG = 'Fitur PIN butuh kode.gs terbaru (versi 7). Tempel kode baru lalu Deploy > Manage deployments > Edit > New version.';
+        function copyPin(code) {
+            const l = currentLinks.find(x => x.code === code); if (!l || !l.pin) return;
+            navigator.clipboard.writeText(l.pin).then(() => showAlert('PIN disalin!')).catch(() => { prompt('Salin PIN ini:', l.pin); });
+        }
+
+        function getMessageTemplate(name, link, pin) {
+            let template = document.getElementById('waTemplate').value;
+            let displayName = name ? `Kak ${name}` : "Kakak";
+            const deadlineMs = getDeadlineMs();
+
+            if (deadlineMs === null) {
+                // Tanpa batas: hapus baris yang memuat [BATAS] beserta kalimat lanjutan tentang batas waktu
+                template = template.split('\n').filter(line => !line.includes('[BATAS]') && !/melewati batas waktu/i.test(line)).join('\n').replace(/\n{3,}/g, '\n\n');
+            } else if (!template.includes('[BATAS]')) {
+                // Template kustom lama belum punya [BATAS]: tambahkan di akhir supaya klien tetap tahu
+                template = template.replace(/\s+$/, '') + '\n\nBatas waktu memilih foto: [BATAS]';
+            }
+
+            pin = pin === undefined ? resultPin : pin;
+            if (!pin) template = template.split('\n').filter(line => !line.includes('[PIN]')).join('\n');
+            else if (!template.includes('[PIN]')) template = template.replace('[LINK]', '[LINK]\nPIN: [PIN]');
+            return template
+                .replace(/\[NAMA\]/g, displayName)
+                .replace(/\[PIN\]/g, pin || '')
+                .replace(/\[LINK\]/g, link)
+                .replace(/\[BATAS\]/g, deadlineMs !== null ? formatDeadline(deadlineMs) : '');
+        }
+
+        async function copyToClipboard() {
+            if (!(await confirmTestedBeforeSend())) return;
+            const finalUrl = document.getElementById('finalUrl').value;
+            const clientName = document.getElementById('clientName').value.trim();
+            
+            let messageToCopy = getMessageTemplate(clientName, finalUrl);
+            
+            navigator.clipboard.writeText(messageToCopy).then(() => {
+                showAlert('Teks pesan berhasil disalin!');
+            }).catch(() => {
+                const textArea = document.createElement("textarea");
+                textArea.value = messageToCopy;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                showAlert('Teks pesan berhasil disalin!');
+            });
+        }
+
+        async function sendToClientWA() {
+            if (!(await confirmTestedBeforeSend())) return;
+            const finalUrl = document.getElementById('finalUrl').value;
+            const clientName = document.getElementById('clientName').value.trim();
+            
+            let rawPhone = document.getElementById('clientPhone').value.replace(/[^0-9]/g, ''); 
+            
+            let finalPhone = rawPhone;
+            if (finalPhone.startsWith('0')) {
+                finalPhone = '62' + finalPhone.substring(1);
+            }
+
+            let message = getMessageTemplate(clientName, finalUrl);
+            let waUrl = '';
+            
+            if (finalPhone) {
+                waUrl = `https://wa.me/${finalPhone}?text=${encodeURIComponent(message)}`;
+            } else {
+                waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+            }
+            
+            window.open(waUrl, '_blank');
+        }
+
+        // Dipanggil setiap kali admin berhasil masuk
+        Admin.onReady(() => {
+            // tampilkan daftar tersimpan dulu agar langsung terlihat, lalu segarkan dari server
+            try {
+                const c = JSON.parse(localStorage.getItem(LIST_CACHE) || 'null');
+                if (c && Array.isArray(c.links) && c.links.length && !document.getElementById('linkList').dataset.loaded) { currentLinks = c.links; renderLinkList(Date.now()); }
+            } catch (e) {}
+            Promise.all([Promise.resolve(loadServerSettings(true)), Promise.resolve(loadLinkList(true))]).then(() => { startLive(); setTimeout(() => startTour(false), 500); });
+        });
+    </script>
+</body>
+</html>
